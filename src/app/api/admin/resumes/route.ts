@@ -1,0 +1,96 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { logAuditEvent } from "@/lib/audit";
+import { requireAdmin } from "@/lib/auth";
+import { query } from "@/lib/db";
+import { getFileMetaMap } from "@/lib/portfolio";
+import type { ResumeData, ResumeRecord } from "@/lib/types";
+import { resumeSchema } from "@/lib/validation";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const res = await query<{
+    id: string;
+    title: string;
+    version_label: string;
+    summary: string;
+    is_primary: boolean;
+    file_id: string | null;
+    sort_order: number;
+    is_published: boolean;
+    has_unpublished_changes: boolean;
+    published_snapshot: ResumeData | null;
+    published_at: Date | null;
+    created_at: Date;
+    updated_at: Date;
+  }>(
+    "SELECT * FROM resumes ORDER BY is_primary DESC, sort_order ASC, created_at DESC",
+  );
+
+  const fileMap = await getFileMetaMap(res.rows.map((r) => r.file_id));
+  const items: ResumeRecord[] = res.rows.map((r) => ({
+    ...r,
+    published_at: r.published_at?.toISOString() ?? null,
+    created_at: r.created_at.toISOString(),
+    updated_at: r.updated_at.toISOString(),
+    file: r.file_id ? fileMap.get(r.file_id) ?? null : null,
+  }));
+
+  return NextResponse.json({ items });
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAdmin(request, { checkOrigin: true });
+  if (auth.errorResponse) return auth.errorResponse;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  const parsed = resumeSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid resume data." },
+      { status: 400 },
+    );
+  }
+
+  const d = parsed.data;
+  const res = await query(
+    `INSERT INTO resumes (
+       title, version_label, summary, is_primary, file_id, sort_order,
+       is_published, has_unpublished_changes, published_snapshot
+     ) VALUES ($1,$2,$3,$4,$5,$6, FALSE, TRUE, NULL)
+     RETURNING *`,
+    [d.title, d.version_label, d.summary, d.is_primary, d.file_id, d.sort_order],
+  );
+
+  const row = res.rows[0];
+  await logAuditEvent({
+    userId: auth.admin.id,
+    action: "CREATE_DRAFT",
+    entityType: "resume",
+    entityId: row.id,
+    summary: `Created draft resume "${d.title}" (${d.version_label}).`,
+  });
+
+  const fileMap = await getFileMetaMap([row.file_id]);
+  return NextResponse.json(
+    {
+      item: {
+        ...row,
+        published_at: null,
+        created_at: row.created_at.toISOString(),
+        updated_at: row.updated_at.toISOString(),
+        file: row.file_id ? fileMap.get(row.file_id) ?? null : null,
+      },
+    },
+    { status: 201 },
+  );
+}

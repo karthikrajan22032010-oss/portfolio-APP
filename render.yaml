@@ -1,0 +1,72 @@
+# ==============================================================================
+# Render Blueprint Specification (render.yaml)
+# Deploys:
+#   1. Managed PostgreSQL database (ece-portfolio-db)
+#   2. Docker-based Next.js full-stack web service (ece-portfolio-web)
+# ==============================================================================
+
+databases:
+  - name: ece-portfolio-db
+    databaseName: ece_portfolio
+    user: ece_admin
+    postgresMajorVersion: "16"
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: ece-portfolio-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ece-portfolio-db
+          property: connectionString
+      # Set to "true" ONLY if switching to an External Render Database URL requiring TLS.
+      - key: DATABASE_SSL
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SESSION_TTL_HOURS
+        value: "168"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      # Admin seed credentials (prompted in Render Dashboard; rotate immediately after launch)
+      - key: ADMIN_USERNAME
+        value: Mayaandi
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Set this to your final Render or custom domain URL, e.g. https://portfolio.yourdomain.com
+      - key: APP_URL
+        sync: false
+      # External Integration Secrets (configure in Render Dashboard -> Environment)
+      - key: GITHUB_USERNAME
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_DEFAULT_REPO
+        sync: false
+      - key: LINKEDIN_PROFILE_URL
+        sync: false
+      - key: LINKEDIN_ACCESS_TOKEN
+        sync: false
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: SENDGRID_FROM_EMAIL
+        sync: false
+      - key: SENDGRID_TO_EMAIL
+        sync: false

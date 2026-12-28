@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+README.md
+DEPLOYMENT.md
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+*.tsbuildinfo
