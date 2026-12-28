@@ -171,10 +171,12 @@ export function ProfileEditor() {
             type="button"
             disabled={busy}
             onClick={() => runAction("publish")}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60"
+            className={`inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 ${
+              state !== "published" ? "ring-2 ring-emerald-400 ring-offset-2" : ""
+            }`}
           >
             <Rocket className="h-3.5 w-3.5" />
-            Publish to Live Site
+            {state === "published" ? "Published" : "Publish to Live Site"}
           </button>
         </div>
       </div>

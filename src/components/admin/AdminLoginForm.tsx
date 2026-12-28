@@ -24,7 +24,14 @@ export function AdminLoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
-      const data = (await res.json()) as { error?: string };
+      const text = await res.text();
+      let data: { error?: string } = {};
+      try {
+        data = text ? (JSON.parse(text) as { error?: string }) : {};
+      } catch {
+        setError(`Server returned an unexpected error (HTTP ${res.status}).`);
+        return;
+      }
       if (!res.ok) {
         setError(data.error || "Sign in failed.");
         return;

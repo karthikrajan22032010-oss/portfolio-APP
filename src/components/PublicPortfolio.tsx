@@ -14,12 +14,10 @@ import {
   FileCheck2,
   FileText,
   GraduationCap,
-  Lock,
   Mail,
   MapPin,
   Phone,
   Shield,
-  Sparkles,
 } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { CookiePreferencesTrigger } from "@/components/CookieConsent";
@@ -54,12 +52,6 @@ export function PublicPortfolio({
 
   const { profile, certificates, markSheets, placements, resumes } = portfolio;
   const hasPublishedPlacement = placements.length > 0;
-  const hasAnyPublishedContent =
-    Boolean(profile) ||
-    certificates.length > 0 ||
-    markSheets.length > 0 ||
-    hasPublishedPlacement ||
-    resumes.length > 0;
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -109,13 +101,13 @@ export function PublicPortfolio({
             </a>
           </nav>
 
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/60 hover:text-teal-800"
+          <a
+            href="#contact"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800"
           >
-            <Lock className="h-3.5 w-3.5" />
-            Admin Panel
-          </Link>
+            <Mail className="h-3.5 w-3.5" />
+            Contact
+          </a>
         </div>
       </header>
 
@@ -237,36 +229,36 @@ export function PublicPortfolio({
                 </div>
               </div>
             ) : (
-              /* Admin Panel-First initial state before first Publish */
-              <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white/95 p-8 text-center shadow-lg shadow-slate-900/5 sm:p-12">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-200">
-                  <Sparkles className="h-7 w-7" />
+              /* Clean public placeholder when profile has not been published yet (zero draft data exposed) */
+              <div className="mx-auto max-w-2xl py-8 text-center sm:py-12">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-lg shadow-teal-900/15">
+                  <Cpu className="h-8 w-8" />
                 </div>
-                <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-widest text-teal-700">
-                  Admin Panel-First Workflow
-                </p>
-                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                  Portfolio Content Is Currently in Draft Mode
+                <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-200">
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  Diploma ECE Student
+                </span>
+                <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+                  Electronics &amp; Communication Engineering
                 </h1>
-                <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-600">
-                  Every profile update, certificate, mark sheet, placement status,
-                  and resume is saved privately as a draft until the administrator
-                  explicitly clicks <strong className="text-slate-900">Publish</strong>.
+                <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
+                  Student portfolio showcasing verified credentials, academic records,
+                  and engineering activity. Full profile details will appear here once published.
                 </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Link
-                    href="/admin/login"
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href="#activity"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-xs transition hover:border-teal-300 hover:bg-teal-50/40"
                   >
-                    <Lock className="h-4 w-4" />
-                    Sign In to Admin Panel
-                  </Link>
+                    <Shield className="h-4 w-4 text-teal-700" />
+                    Live Activity
+                  </a>
                   <a
                     href="#contact"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
                   >
                     <Mail className="h-4 w-4" />
-                    Send Inquiry
+                    Get in Touch
                   </a>
                 </div>
               </div>
@@ -750,13 +742,6 @@ export function PublicPortfolio({
                       </div>
                     )}
                   </div>
-                )}
-
-                {!hasAnyPublishedContent && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                    Tip: Once you publish your Hero/About profile in the Admin
-                    Panel, your contact details will also appear here automatically.
-                  </p>
                 )}
               </div>
 

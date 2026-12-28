@@ -49,7 +49,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  await ensureDatabaseReady();
+  try {
+    await ensureDatabaseReady();
+  } catch (err) {
+    console.error("Database connection error during login:", err);
+    return NextResponse.json(
+      { error: "Database is not connected. Verify DATABASE_URL and try again." },
+      { status: 503 },
+    );
+  }
 
   const res = await query<{
     id: string;
@@ -59,7 +67,17 @@ export async function POST(request: NextRequest) {
   }>(
     "SELECT id, username, password_hash, role FROM users WHERE username = $1 LIMIT 1",
     [username],
-  );
+  ).catch((err) => {
+    console.error("User lookup failed during login:", err);
+    return null;
+  });
+
+  if (!res) {
+    return NextResponse.json(
+      { error: "Unable to query database. Please try again shortly." },
+      { status: 503 },
+    );
+  }
 
   const user = res.rows[0];
   if (!user || !verifyPassword(password, user.password_hash)) {
