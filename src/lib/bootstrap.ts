@@ -22,6 +22,18 @@ async function runBootstrap(): Promise<void> {
     const schemaSql = fs.readFileSync(schemaPath, "utf8");
     await client.query(schemaSql);
 
+    // Idempotent upgrades for existing databases deployed before migration 002.
+    const migrationPath = path.join(
+      process.cwd(),
+      "db",
+      "migrations",
+      "002_enhancements.sql",
+    );
+    if (fs.existsSync(migrationPath)) {
+      const migrationSql = fs.readFileSync(migrationPath, "utf8");
+      await client.query(migrationSql);
+    }
+
     const adminUsername = (process.env.ADMIN_USERNAME || "Mayaandi").trim();
     const adminPassword = process.env.ADMIN_PASSWORD || "Mayaandi@2010";
 
@@ -68,6 +80,14 @@ async function runBootstrap(): Promise<void> {
         "Diploma Student · Electronics & Communication Engineering",
       ],
     );
+
+    // Seed draft-only site_settings row if absent (theme, dual logos, background, 3D controls)
+    await client.query(
+      `INSERT INTO site_settings (
+        id, is_published, has_unpublished_changes, published_snapshot
+      ) VALUES (1, FALSE, TRUE, NULL)
+      ON CONFLICT (id) DO NOTHING`,
+    );
   } finally {
     await client.query("SELECT pg_advisory_unlock(88421001)").catch(() => {});
     client.release();
@@ -77,7 +97,6 @@ async function runBootstrap(): Promise<void> {
 export async function ensureDatabaseReady(): Promise<void> {
   if (!globalThis.__ecePortfolioInitPromise) {
     globalThis.__ecePortfolioInitPromise = runBootstrap().catch((err) => {
-      // Clear cached rejection so the next request can retry if DB booted late.
       globalThis.__ecePortfolioInitPromise = undefined;
       throw err;
     });

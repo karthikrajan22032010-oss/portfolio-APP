@@ -6,6 +6,9 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 export const ALLOWED_MIME_BY_CATEGORY: Record<FileCategory, string[]> = {
   profile: ["image/png", "image/jpeg", "image/webp"],
+  public_logo: ["image/png", "image/jpeg", "image/webp"],
+  admin_logo: ["image/png", "image/jpeg", "image/webp"],
+  background: ["image/png", "image/jpeg", "image/webp"],
   certificate: ["image/png", "image/jpeg", "image/webp", "application/pdf"],
   marksheet: ["image/png", "image/jpeg", "image/webp", "application/pdf"],
   resume: [
@@ -58,7 +61,6 @@ export function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
     mimeType ===
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   ) {
-    // DOCX is a ZIP container starting with PK\x03\x04
     return (
       buffer[0] === 0x50 &&
       buffer[1] === 0x4b &&
@@ -68,7 +70,6 @@ export function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
   }
 
   if (mimeType === "application/msword") {
-    // Legacy OLE2 Compound File Binary Header
     return (
       buffer.length >= 8 &&
       buffer[0] === 0xd0 &&
@@ -108,13 +109,25 @@ export function toFileMeta(row: {
 
 /**
  * Recomputes uploaded_files.is_published strictly from active published_snapshot
- * references. Draft files and superseded files are NEVER publicly accessible.
+ * references across all entities (including dual brand logos & background image).
  */
 export async function syncFilePublicationFlags(client: PoolClient): Promise<void> {
   await client.query(`
     WITH published_ids AS (
       SELECT NULLIF(published_snapshot->>'profile_file_id', '')::uuid AS fid
       FROM site_profile
+      WHERE is_published = TRUE AND published_snapshot IS NOT NULL
+      UNION
+      SELECT NULLIF(published_snapshot->>'public_logo_file_id', '')::uuid AS fid
+      FROM site_settings
+      WHERE is_published = TRUE AND published_snapshot IS NOT NULL
+      UNION
+      SELECT NULLIF(published_snapshot->>'admin_logo_file_id', '')::uuid AS fid
+      FROM site_settings
+      WHERE is_published = TRUE AND published_snapshot IS NOT NULL
+      UNION
+      SELECT NULLIF(published_snapshot->>'background_file_id', '')::uuid AS fid
+      FROM site_settings
       WHERE is_published = TRUE AND published_snapshot IS NOT NULL
       UNION
       SELECT NULLIF(published_snapshot->>'file_id', '')::uuid AS fid

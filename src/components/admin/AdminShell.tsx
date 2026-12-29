@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
   BriefcaseBusiness,
-  Cpu,
   ExternalLink,
   FileCheck2,
   FileText,
@@ -14,6 +13,7 @@ import {
   LogOut,
   Mail,
   Menu,
+  Palette,
   Settings,
   UserCircle2,
   X,
@@ -21,6 +21,7 @@ import {
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/appearance", label: "Brand & Theme", icon: Palette },
   { href: "/admin/profile", label: "Hero & About", icon: UserCircle2 },
   { href: "/admin/certificates", label: "Certificates", icon: Award },
   { href: "/admin/mark-sheets", label: "Mark Sheets", icon: FileCheck2 },
@@ -70,13 +71,16 @@ export function AdminShell({
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white">
-              <Cpu className="h-5 w-5" />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/api/branding/admin-logo"
+              alt="Admin Portal Logo"
+              className="h-9 w-9 rounded-xl object-cover shadow-xs ring-1 ring-slate-200"
+            />
             <div className="leading-tight">
               <p className="text-sm font-bold text-slate-900">Admin Studio</p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-teal-700">
-                Draft-First CMS
+              <p className="font-mono text-[10px] uppercase tracking-wider text-amber-700">
+                Control Plane
               </p>
             </div>
           </Link>

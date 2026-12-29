@@ -1,12 +1,14 @@
 import { PublicPortfolio } from "@/components/PublicPortfolio";
 import { fetchGitHubActivity, fetchLinkedInStatus } from "@/lib/integrations";
 import { getPublishedPortfolio } from "@/lib/portfolio";
+import { DEFAULT_PUBLISHED_SETTINGS } from "@/lib/themes";
 import type { PublicPortfolioPayload } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const EMPTY_PORTFOLIO: PublicPortfolioPayload = {
   profile: null,
+  settings: DEFAULT_PUBLISHED_SETTINGS,
   certificates: [],
   markSheets: [],
   placements: [],

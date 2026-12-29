@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0F766E"/>
+  <!-- Outer IC package & pins -->
+  <rect x="19" y="19" width="26" height="26" rx="5" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="2.5"/>
+  <!-- Top & bottom PCB pins -->
+  <path d="M26 12V19M32 12V19M38 12V19M26 45V52M32 45V52M38 45V52" stroke="#99F6E4" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Left & right PCB pins -->
+  <path d="M12 26H19M12 32H19M12 38H19M45 26H52M45 32H52M45 38H52" stroke="#99F6E4" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Oscilloscope waveform / ECE pulse inside die -->
+  <path d="M22.5 32H26.5L29 25.5L32.5 38.5L35.5 29L37.5 32H41.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Corner signal via node -->
+  <circle cx="46" cy="18" r="3" fill="#F59E0B"/>
+</svg>

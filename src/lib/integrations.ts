@@ -332,6 +332,11 @@ export function getIntegrationEnvStatus() {
       fromEmailSet: Boolean(process.env.SENDGRID_FROM_EMAIL?.trim()),
       toEmailSet: Boolean(process.env.SENDGRID_TO_EMAIL?.trim()),
     },
+    ocrLlm: {
+      apiUrlSet: Boolean(process.env.OCR_LLM_API_URL?.trim()),
+      apiKeySet: Boolean(process.env.OCR_LLM_API_KEY?.trim()),
+      model: process.env.OCR_LLM_MODEL?.trim() || "gpt-4o-mini",
+    },
     security: {
       sessionSecretSet: Boolean(process.env.SESSION_SECRET?.trim()),
       cookieSecure: process.env.COOKIE_SECURE === "true",

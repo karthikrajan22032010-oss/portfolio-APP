@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
+  BadgeCheck,
   ExternalLink,
   GitCommitHorizontal,
   Github,
@@ -61,19 +62,19 @@ export function LiveIntegrationsBar({
   }, [initialGitHub, initialLinkedIn]);
 
   return (
-    <section id="activity" className="scroll-mt-24">
+    <div id="activity" className="scroll-mt-24">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-teal-700" />
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700">
-            Live Engineering &amp; Professional Status
+          <Activity className="h-4 w-4" style={{ color: "var(--theme-primary)" }} />
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--theme-ink)]">
+            Live Engineering &amp; Platform Status
           </h2>
         </div>
         <button
           type="button"
           onClick={refresh}
           disabled={refreshing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--theme-line)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--theme-ink-muted)] transition hover:border-[var(--theme-primary)] disabled:opacity-60"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -83,18 +84,21 @@ export function LiveIntegrationsBar({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* GitHub Live Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-teal-200">
+        {/* GitHub Live Badge Card */}
+        <div className="rounded-2xl border border-[var(--theme-line)] bg-[var(--theme-surface)] p-5 shadow-xs transition hover:border-[var(--theme-primary)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
                 <Github className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  GitHub Activity
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--theme-ink)]">
+                  GitHub
+                  {github.authenticated && (
+                    <BadgeCheck className="h-4 w-4 text-emerald-500" aria-label="Token verified" />
+                  )}
                 </h3>
-                <p className="font-mono text-xs text-slate-500">
+                <p className="font-mono text-xs text-[var(--theme-ink-muted)]">
                   {github.username ? `@${github.username}` : "Not configured"}
                 </p>
               </div>
@@ -108,92 +112,91 @@ export function LiveIntegrationsBar({
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  github.lastActivityAt
-                    ? "signal-dot bg-emerald-500"
-                    : "bg-slate-400"
+                  github.lastActivityAt ? "signal-dot bg-emerald-500" : "bg-slate-400"
                 }`}
               />
-              {github.lastActivityAt ? "Live Feed" : "Pending Config"}
+              {github.lastActivityAt ? "Live Feed" : "Pending"}
             </span>
           </div>
 
-          <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
+          <div className="mt-4 rounded-xl border border-[var(--theme-line)] bg-[var(--theme-surface-alt)] p-3.5">
             {github.lastActivityAt ? (
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                  <GitCommitHorizontal className="h-4 w-4 text-teal-700" />
-                  <span className="font-semibold text-slate-900">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--theme-ink-muted)]">
+                  <GitCommitHorizontal className="h-4 w-4" style={{ color: "var(--theme-primary)" }} />
+                  <span className="font-semibold text-[var(--theme-ink)]">
                     {github.lastActivityType || "Activity"}
                   </span>
                   <span>·</span>
-                  <span className="font-mono text-teal-800">
+                  <span className="font-mono" style={{ color: "var(--theme-primary)" }}>
                     {formatRelative(github.lastActivityAt)}
                   </span>
                 </div>
                 {github.lastRepo && (
-                  <p className="font-mono text-xs text-slate-600">
+                  <p className="font-mono text-xs text-[var(--theme-ink-muted)]">
                     Repo: {github.lastRepo}
                   </p>
                 )}
                 {github.lastMessage && (
-                  <p className="truncate text-xs text-slate-700">
+                  <p className="truncate text-xs text-[var(--theme-ink)]">
                     &ldquo;{github.lastMessage}&rdquo;
                   </p>
                 )}
-                <p className="font-mono text-[11px] text-slate-400">
-                  Timestamp: {new Date(github.lastActivityAt).toLocaleString()}
+                <p className="font-mono text-[11px] text-[var(--theme-ink-muted)]">
+                  Updated: {new Date(github.lastActivityAt).toLocaleString()}
                 </p>
               </div>
             ) : (
-              <p className="text-xs leading-relaxed text-slate-500">
-                {github.error ||
-                  "No public activity found yet. Push commits or configure GITHUB_USERNAME & GITHUB_TOKEN in .env."}
+              <p className="text-xs leading-relaxed text-[var(--theme-ink-muted)]">
+                {github.error || "No public commits found yet."}
               </p>
             )}
           </div>
 
-          {(github.lastCommitUrl || github.profileUrl) && (
-            <div className="mt-3 flex flex-wrap gap-3">
-              {github.lastCommitUrl && (
-                <a
-                  href={github.lastCommitUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-900 hover:underline"
-                >
-                  View latest commit
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-              {github.profileUrl && (
-                <a
-                  href={github.profileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline"
-                >
-                  GitHub profile
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </div>
-          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {github.profileUrl && (
+              <a
+                href={github.profileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+              >
+                <Github className="h-3.5 w-3.5" />
+                Open Profile
+                <ExternalLink className="h-3 w-3 opacity-80" />
+              </a>
+            )}
+            {github.lastCommitUrl && (
+              <a
+                href={github.lastCommitUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--theme-line)] px-3 py-1.5 text-xs font-medium text-[var(--theme-ink)] hover:border-[var(--theme-primary)]"
+              >
+                Latest Commit
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
         </div>
 
-        {/* LinkedIn Status Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-teal-200">
+        {/* LinkedIn Live Badge Card */}
+        <div className="rounded-2xl border border-[var(--theme-line)] bg-[var(--theme-surface)] p-5 shadow-xs transition hover:border-[var(--theme-primary)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0a66c2] text-white">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0a66c2] text-white shadow-xs">
                 <Linkedin className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  LinkedIn Profile Status
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--theme-ink)]">
+                  LinkedIn
+                  {linkedin.apiConnected && (
+                    <BadgeCheck className="h-4 w-4 text-sky-500" aria-label="OAuth verified" />
+                  )}
                 </h3>
-                <p className="font-mono text-xs text-slate-500">
+                <p className="font-mono text-xs text-[var(--theme-ink-muted)]">
                   {linkedin.source === "linkedin_api"
-                    ? "Verified via LinkedIn API"
+                    ? "Verified via OAuth API"
                     : linkedin.source === "published_profile"
                       ? "Published Status"
                       : "Not configured"}
@@ -215,37 +218,38 @@ export function LiveIntegrationsBar({
               {linkedin.apiConnected
                 ? "OAuth Active"
                 : linkedin.configured
-                  ? "Profile Active"
-                  : "Pending Config"}
+                  ? "Active"
+                  : "Pending"}
             </span>
           </div>
 
-          <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
+          <div className="mt-4 rounded-xl border border-[var(--theme-line)] bg-[var(--theme-surface-alt)] p-3.5">
             {linkedin.configured ? (
               <div className="space-y-1">
                 {linkedin.displayName && (
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-[var(--theme-ink)]">
                     {linkedin.displayName}
                   </p>
                 )}
                 {linkedin.headline && (
-                  <p className="text-xs text-slate-600">{linkedin.headline}</p>
+                  <p className="text-xs text-[var(--theme-ink-muted)]">
+                    {linkedin.headline}
+                  </p>
                 )}
                 {linkedin.statusText && (
-                  <p className="mt-1.5 inline-flex items-center rounded-md bg-white px-2.5 py-1 text-xs font-medium text-teal-800 ring-1 ring-teal-200/70">
+                  <p className="mt-1.5 inline-flex items-center rounded-md bg-[var(--theme-surface)] px-2.5 py-1 text-xs font-medium text-[var(--theme-primary)] ring-1 ring-[var(--theme-line)]">
                     {linkedin.statusText}
                   </p>
                 )}
                 {linkedin.error && (
-                  <p className="pt-1 text-[11px] text-amber-700">
+                  <p className="pt-1 text-[11px] text-amber-600">
                     API note: {linkedin.error}
                   </p>
                 )}
               </div>
             ) : (
-              <p className="text-xs leading-relaxed text-slate-500">
-                {linkedin.error ||
-                  "Configure LINKEDIN_PROFILE_URL or LINKEDIN_ACCESS_TOKEN in .env, or publish LinkedIn status from Admin -> Profile."}
+              <p className="text-xs leading-relaxed text-[var(--theme-ink-muted)]">
+                {linkedin.error || "Configure LINKEDIN_PROFILE_URL in .env or Admin Profile."}
               </p>
             )}
           </div>
@@ -256,15 +260,16 @@ export function LiveIntegrationsBar({
                 href={linkedin.profileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#0a66c2] hover:underline"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a66c2] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#084e96]"
               >
+                <Linkedin className="h-3.5 w-3.5" />
                 Connect on LinkedIn
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-3 w-3 opacity-80" />
               </a>
             </div>
           )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

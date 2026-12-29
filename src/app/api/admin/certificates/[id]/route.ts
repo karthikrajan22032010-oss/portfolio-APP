@@ -47,13 +47,14 @@ export async function PUT(
   }
 
   const d = parsed.data;
-  const res = await query(
+  const res = await query<Record<string, unknown>>(
     `UPDATE certificates SET
        title = $1, issuer = $2, location = $3, issue_date = $4,
        credential_id = $5, credential_url = $6, description = $7,
-       file_id = $8, sort_order = $9,
+       institution_level = $8, award_tier = $9, category = $10, tags = $11::jsonb,
+       file_id = $12, sort_order = $13,
        has_unpublished_changes = TRUE, updated_at = NOW()
-     WHERE id = $10
+     WHERE id = $14
      RETURNING *`,
     [
       d.title,
@@ -63,6 +64,10 @@ export async function PUT(
       d.credential_id,
       d.credential_url,
       d.description,
+      d.institution_level,
+      d.award_tier,
+      d.category,
+      JSON.stringify(d.tags),
       d.file_id,
       d.sort_order,
       id,
@@ -82,15 +87,17 @@ export async function PUT(
     summary: `Saved draft changes for certificate "${d.title}".`,
   });
 
-  const fileMap = await getFileMetaMap([row.file_id]);
+  const fileMap = await getFileMetaMap([(row.file_id as string | null) ?? null]);
   return NextResponse.json({
     item: {
       ...row,
-      issue_date: toDateString(row.issue_date),
-      published_at: row.published_at?.toISOString() ?? null,
-      created_at: row.created_at.toISOString(),
-      updated_at: row.updated_at.toISOString(),
-      file: row.file_id ? fileMap.get(row.file_id) ?? null : null,
+      issue_date: toDateString(row.issue_date as Date | string | null),
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      ocr_confidence: row.ocr_confidence != null ? Number(row.ocr_confidence) : null,
+      published_at: row.published_at ? (row.published_at as Date).toISOString() : null,
+      created_at: (row.created_at as Date).toISOString(),
+      updated_at: (row.updated_at as Date).toISOString(),
+      file: row.file_id ? fileMap.get(row.file_id as string) ?? null : null,
     },
   });
 }
@@ -137,6 +144,7 @@ export async function POST(
     }
 
     if (action === "publish") {
+      // Never include raw OCR dump inside public snapshot.
       const snapshot: CertificateData = {
         title: row.title,
         issuer: row.issuer,
@@ -145,6 +153,13 @@ export async function POST(
         credential_id: row.credential_id,
         credential_url: row.credential_url,
         description: row.description,
+        institution_level: row.institution_level ?? "college",
+        award_tier: row.award_tier ?? "participation",
+        category: row.category ?? "General",
+        tags: Array.isArray(row.tags) ? row.tags : [],
+        ocr_raw_text: "",
+        ocr_confidence: row.ocr_confidence != null ? Number(row.ocr_confidence) : null,
+        ocr_source: row.ocr_source ?? "manual",
         file_id: row.file_id,
         sort_order: row.sort_order,
       };
@@ -168,7 +183,7 @@ export async function POST(
       updatedRow = res.rows[0];
       await syncFilePublicationFlags(client);
     } else {
-      const snap = row.published_snapshot as CertificateData | null;
+      const snap = row.published_snapshot as Partial<CertificateData> | null;
       if (!row.is_published || !snap) {
         errorStatus = 400;
         errorMessage = "No published version to restore.";
@@ -178,19 +193,24 @@ export async function POST(
         `UPDATE certificates SET
            title = $1, issuer = $2, location = $3, issue_date = $4,
            credential_id = $5, credential_url = $6, description = $7,
-           file_id = $8, sort_order = $9,
+           institution_level = $8, award_tier = $9, category = $10, tags = $11::jsonb,
+           file_id = $12, sort_order = $13,
            has_unpublished_changes = FALSE, updated_at = NOW()
-         WHERE id = $10 RETURNING *`,
+         WHERE id = $14 RETURNING *`,
         [
-          snap.title,
-          snap.issuer,
-          snap.location,
-          snap.issue_date,
-          snap.credential_id,
-          snap.credential_url,
-          snap.description,
-          snap.file_id,
-          snap.sort_order,
+          snap.title ?? "",
+          snap.issuer ?? "",
+          snap.location ?? "",
+          snap.issue_date ?? null,
+          snap.credential_id ?? "",
+          snap.credential_url ?? "",
+          snap.description ?? "",
+          snap.institution_level ?? "college",
+          snap.award_tier ?? "participation",
+          snap.category ?? "General",
+          JSON.stringify(Array.isArray(snap.tags) ? snap.tags : []),
+          snap.file_id ?? null,
+          snap.sort_order ?? 0,
           id,
         ],
       );
@@ -221,6 +241,8 @@ export async function POST(
     item: {
       ...r,
       issue_date: toDateString(r.issue_date as Date | string | null),
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      ocr_confidence: r.ocr_confidence != null ? Number(r.ocr_confidence) : null,
       published_at: r.published_at ? (r.published_at as Date).toISOString() : null,
       created_at: (r.created_at as Date).toISOString(),
       updated_at: (r.updated_at as Date).toISOString(),

@@ -70,3 +70,15 @@ services:
         sync: false
       - key: SENDGRID_TO_EMAIL
         sync: false
+      - key: TESSERACT_CACHE_DIR
+        value: /tmp/tesseract-cache
+      - key: OCR_LLM_API_URL
+        sync: false
+      - key: OCR_LLM_API_KEY
+        sync: false
+      - key: OCR_LLM_MODEL
+        value: gpt-4o-mini
+      - key: ASSET_CDN_BASE_URL
+        sync: false
+      - key: OG_DEFAULT_IMAGE_URL
+        sync: false

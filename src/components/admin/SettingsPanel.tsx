@@ -9,6 +9,7 @@ interface OverviewMini {
     github: { usernameSet: boolean; tokenSet: boolean; defaultRepoSet: boolean };
     linkedin: { profileUrlSet: boolean; accessTokenSet: boolean };
     sendgrid: { apiKeySet: boolean; fromEmailSet: boolean; toEmailSet: boolean };
+    ocrLlm?: { apiUrlSet: boolean; apiKeySet: boolean; model: string };
     security: { sessionSecretSet: boolean; cookieSecure: boolean; databaseSsl: boolean };
   };
   auditLogs: AuditLogRecord[];
@@ -173,6 +174,8 @@ export function SettingsPanel() {
               ["SENDGRID_API_KEY", overview.integrations.sendgrid.apiKeySet],
               ["SENDGRID_FROM_EMAIL", overview.integrations.sendgrid.fromEmailSet],
               ["SENDGRID_TO_EMAIL", overview.integrations.sendgrid.toEmailSet],
+              ["OCR_LLM_API_URL (Optional AI)", Boolean(overview.integrations.ocrLlm?.apiUrlSet)],
+              ["OCR_LLM_API_KEY (Optional AI)", Boolean(overview.integrations.ocrLlm?.apiKeySet)],
               ["SESSION_SECRET", overview.integrations.security.sessionSecretSet],
               ["COOKIE_SECURE=true", overview.integrations.security.cookieSecure],
               ["DATABASE_SSL=true", overview.integrations.security.databaseSsl],

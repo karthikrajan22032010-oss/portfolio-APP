@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth.errorResponse) return auth.errorResponse;
 
-  const [profileRes, certificates, markSheets, placements, resumes, msgCountRes, auditRes] =
+  const [profileRes, settingsRes, certificates, markSheets, placements, resumes, msgCountRes, auditRes] =
     await Promise.all([
       query<{
         is_published: boolean;
@@ -41,6 +41,13 @@ export async function GET(request: NextRequest) {
         updated_at: Date;
       }>(
         "SELECT is_published, has_unpublished_changes, published_at, updated_at FROM site_profile WHERE id = 1",
+      ),
+      query<{
+        is_published: boolean;
+        has_unpublished_changes: boolean;
+        published_at: Date | null;
+      }>(
+        "SELECT is_published, has_unpublished_changes, published_at FROM site_settings WHERE id = 1",
       ),
       countByTable("certificates"),
       countByTable("mark_sheets"),
@@ -66,11 +73,15 @@ export async function GET(request: NextRequest) {
     ]);
 
   const profileRow = profileRes.rows[0];
+  const settingsRow = settingsRes.rows[0];
   const profilePending =
     !profileRow?.is_published || Boolean(profileRow?.has_unpublished_changes);
+  const settingsPending =
+    !settingsRow?.is_published || Boolean(settingsRow?.has_unpublished_changes);
 
   const totalUnpublished =
     (profilePending ? 1 : 0) +
+    (settingsPending ? 1 : 0) +
     certificates.drafts +
     certificates.pendingChanges +
     markSheets.drafts +
@@ -86,6 +97,11 @@ export async function GET(request: NextRequest) {
       hasUnpublishedChanges: Boolean(profileRow?.has_unpublished_changes),
       publishedAt: profileRow?.published_at?.toISOString() ?? null,
       updatedAt: profileRow?.updated_at?.toISOString() ?? null,
+    },
+    settings: {
+      isPublished: Boolean(settingsRow?.is_published),
+      hasUnpublishedChanges: Boolean(settingsRow?.has_unpublished_changes),
+      publishedAt: settingsRow?.published_at?.toISOString() ?? null,
     },
     sections: {
       certificates,

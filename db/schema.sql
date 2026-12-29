@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS uploaded_files (
   original_name TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   byte_size INTEGER NOT NULL CHECK (byte_size > 0),
-  category TEXT NOT NULL CHECK (category IN ('profile', 'certificate', 'marksheet', 'resume')),
+  category TEXT NOT NULL CHECK (category IN ('profile', 'certificate', 'marksheet', 'resume', 'public_logo', 'admin_logo', 'background')),
   data BYTEA NOT NULL,
   sha256_hash TEXT NOT NULL,
   is_published BOOLEAN NOT NULL DEFAULT FALSE,
@@ -62,7 +62,6 @@ CREATE TABLE IF NOT EXISTS site_profile (
   linkedin_url TEXT NOT NULL DEFAULT '',
   linkedin_status TEXT NOT NULL DEFAULT '',
   linkedin_headline TEXT NOT NULL DEFAULT '',
-  -- Draft-to-Publish isolation state
   is_published BOOLEAN NOT NULL DEFAULT FALSE,
   has_unpublished_changes BOOLEAN NOT NULL DEFAULT TRUE,
   published_snapshot JSONB,
@@ -71,7 +70,38 @@ CREATE TABLE IF NOT EXISTS site_profile (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 5. Certificates (with location tags)
+-- 5. Dual Brand Logos, Theme & Background Engine, 3D Controls (Singleton row id = 1)
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  public_logo_file_id UUID REFERENCES uploaded_files(id) ON DELETE SET NULL,
+  admin_logo_file_id UUID REFERENCES uploaded_files(id) ON DELETE SET NULL,
+  theme_preset TEXT NOT NULL DEFAULT 'oscilloscope-lab',
+  primary_color TEXT NOT NULL DEFAULT '#0f766e',
+  accent_color TEXT NOT NULL DEFAULT '#b45309',
+  canvas_color TEXT NOT NULL DEFAULT '#f8faf9',
+  surface_color TEXT NOT NULL DEFAULT '#ffffff',
+  text_color TEXT NOT NULL DEFAULT '#0f172a',
+  muted_text_color TEXT NOT NULL DEFAULT '#475569',
+  background_mode TEXT NOT NULL DEFAULT 'pcb_grid'
+    CHECK (background_mode IN ('solid', 'gradient', 'pcb_grid', 'image')),
+  gradient_from TEXT NOT NULL DEFAULT '#f0fdfa',
+  gradient_to TEXT NOT NULL DEFAULT '#f8fafc',
+  gradient_angle INTEGER NOT NULL DEFAULT 135,
+  background_file_id UUID REFERENCES uploaded_files(id) ON DELETE SET NULL,
+  background_opacity INTEGER NOT NULL DEFAULT 25 CHECK (background_opacity BETWEEN 0 AND 100),
+  background_blur INTEGER NOT NULL DEFAULT 4 CHECK (background_blur BETWEEN 0 AND 24),
+  enable_3d BOOLEAN NOT NULL DEFAULT TRUE,
+  animation_intensity TEXT NOT NULL DEFAULT 'balanced'
+    CHECK (animation_intensity IN ('minimal', 'subtle', 'balanced')),
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  has_unpublished_changes BOOLEAN NOT NULL DEFAULT TRUE,
+  published_snapshot JSONB,
+  published_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 6. Certificates (with location tags, auto-classification & OCR metadata)
 CREATE TABLE IF NOT EXISTS certificates (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,
@@ -81,6 +111,13 @@ CREATE TABLE IF NOT EXISTS certificates (
   credential_id TEXT NOT NULL DEFAULT '',
   credential_url TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
+  institution_level TEXT NOT NULL DEFAULT 'college',
+  award_tier TEXT NOT NULL DEFAULT 'participation',
+  category TEXT NOT NULL DEFAULT 'General',
+  tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ocr_raw_text TEXT NOT NULL DEFAULT '',
+  ocr_confidence NUMERIC(5,2),
+  ocr_source TEXT NOT NULL DEFAULT 'manual',
   file_id UUID REFERENCES uploaded_files(id) ON DELETE SET NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
   is_published BOOLEAN NOT NULL DEFAULT FALSE,
@@ -93,14 +130,23 @@ CREATE TABLE IF NOT EXISTS certificates (
 CREATE INDEX IF NOT EXISTS idx_certificates_published ON certificates(is_published);
 CREATE INDEX IF NOT EXISTS idx_certificates_sort ON certificates(sort_order ASC, created_at DESC);
 
--- 6. College Mark Sheets
+-- 7. College / School Mark Sheets (with subjects JSONB, auto-totals & OCR metadata)
 CREATE TABLE IF NOT EXISTS mark_sheets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,
   semester TEXT NOT NULL,
   academic_year TEXT NOT NULL DEFAULT '',
+  institution_level TEXT NOT NULL DEFAULT 'college',
   sgpa TEXT NOT NULL DEFAULT '',
+  cgpa TEXT NOT NULL DEFAULT '',
   percentage TEXT NOT NULL DEFAULT '',
+  total_marks NUMERIC(8,2),
+  max_total_marks NUMERIC(8,2),
+  subjects JSONB NOT NULL DEFAULT '[]'::jsonb,
+  auto_calculated BOOLEAN NOT NULL DEFAULT FALSE,
+  ocr_raw_text TEXT NOT NULL DEFAULT '',
+  ocr_confidence NUMERIC(5,2),
+  ocr_source TEXT NOT NULL DEFAULT 'manual',
   remarks TEXT NOT NULL DEFAULT '',
   file_id UUID REFERENCES uploaded_files(id) ON DELETE SET NULL,
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -114,7 +160,7 @@ CREATE TABLE IF NOT EXISTS mark_sheets (
 CREATE INDEX IF NOT EXISTS idx_mark_sheets_published ON mark_sheets(is_published);
 CREATE INDEX IF NOT EXISTS idx_mark_sheets_sort ON mark_sheets(sort_order ASC, created_at DESC);
 
--- 7. Placement Details (public section stays completely hidden unless at least 1 row is published)
+-- 8. Placement Details (public section stays completely hidden unless at least 1 row is published)
 CREATE TABLE IF NOT EXISTS placements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   company_name TEXT NOT NULL,
@@ -133,7 +179,7 @@ CREATE TABLE IF NOT EXISTS placements (
 );
 CREATE INDEX IF NOT EXISTS idx_placements_published ON placements(is_published);
 
--- 8. Resumes (multiple files supported)
+-- 9. Resumes (multiple files supported)
 CREATE TABLE IF NOT EXISTS resumes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title TEXT NOT NULL,
@@ -152,7 +198,7 @@ CREATE TABLE IF NOT EXISTS resumes (
 CREATE INDEX IF NOT EXISTS idx_resumes_published ON resumes(is_published);
 CREATE INDEX IF NOT EXISTS idx_resumes_sort ON resumes(is_primary DESC, sort_order ASC, created_at DESC);
 
--- 9. Contact Form Messages (stored regardless of SendGrid status)
+-- 10. Contact Form Messages (stored regardless of SendGrid status)
 CREATE TABLE IF NOT EXISTS contact_messages (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   sender_name TEXT NOT NULL,
@@ -165,7 +211,7 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created ON contact_messages(created_at DESC);
 
--- 10. Admin Audit Log (tracks every login, draft save, upload, publish, unpublish, delete)
+-- 11. Admin Audit Log (tracks every login, draft save, upload, publish, unpublish, delete)
 CREATE TABLE IF NOT EXISTS audit_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE SET NULL,

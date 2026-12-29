@@ -11,6 +11,16 @@ function hashPassword(password) {
   return `scrypt:${salt}:${derived}`;
 }
 
+async function applySqlFile(client, relPath) {
+  const fullPath = path.join(process.cwd(), relPath);
+  if (fs.existsSync(fullPath)) {
+    const sql = fs.readFileSync(fullPath, "utf8");
+    await client.query(sql);
+    return true;
+  }
+  return false;
+}
+
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -28,10 +38,9 @@ async function main() {
   try {
     await client.query("SELECT pg_advisory_lock(88421001)");
 
-    const schemaPath = path.join(process.cwd(), "db", "schema.sql");
-    const schemaSql = fs.readFileSync(schemaPath, "utf8");
-    await client.query(schemaSql);
-    console.log("Schema applied cleanly.");
+    await applySqlFile(client, "db/schema.sql");
+    await applySqlFile(client, "db/migrations/002_enhancements.sql");
+    console.log("Schema and idempotent migrations applied cleanly.");
 
     const adminUsername = (process.env.ADMIN_USERNAME || "Mayaandi").trim();
     const adminPassword = process.env.ADMIN_PASSWORD || "Mayaandi@2010";
@@ -57,7 +66,6 @@ async function main() {
       console.log(`Admin user "${adminUsername}" already exists (password left unchanged).`);
     }
 
-    // Seed singleton site_profile strictly as DRAFT (is_published = FALSE)
     await client.query(
       `INSERT INTO site_profile (
         id, full_name, headline, department, college, status_label,
@@ -87,7 +95,15 @@ async function main() {
         "Diploma Student · Electronics & Communication Engineering",
       ],
     );
-    console.log("Draft site_profile verified (remains hidden until explicitly published).");
+
+    await client.query(
+      `INSERT INTO site_settings (
+        id, is_published, has_unpublished_changes, published_snapshot
+      ) VALUES (1, FALSE, TRUE, NULL)
+      ON CONFLICT (id) DO NOTHING`,
+    );
+
+    console.log("Draft site_profile and site_settings verified (remain private until published).");
   } finally {
     await client.query("SELECT pg_advisory_unlock(88421001)").catch(() => {});
     client.release();

@@ -7,6 +7,11 @@ export function isValidUuid(value: string): boolean {
   return UUID_REGEX.test(value);
 }
 
+const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a 6-digit hex code (e.g. #0f766e)");
+
 const optionalUrlSchema = z
   .string()
   .trim()
@@ -40,6 +45,21 @@ const optionalDateSchema = z
   .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), {
     message: "Date must be YYYY-MM-DD",
   });
+
+export const institutionLevelSchema = z
+  .enum(["school", "college", "external"])
+  .default("college");
+
+export const awardTierSchema = z
+  .enum([
+    "first_prize",
+    "second_prize",
+    "third_prize",
+    "merit",
+    "completion",
+    "participation",
+  ])
+  .default("participation");
 
 export const loginSchema = z.object({
   username: z.string().trim().min(1, "Username is required").max(80),
@@ -93,6 +113,31 @@ export const profileSchema = z.object({
   linkedin_headline: z.string().trim().max(180).default(""),
 });
 
+export const siteSettingsSchema = z.object({
+  public_logo_file_id: optionalUuidSchema,
+  admin_logo_file_id: optionalUuidSchema,
+  theme_preset: z.string().trim().min(1).max(60).default("oscilloscope-lab"),
+  primary_color: hexColorSchema.default("#0f766e"),
+  accent_color: hexColorSchema.default("#b45309"),
+  canvas_color: hexColorSchema.default("#f8faf9"),
+  surface_color: hexColorSchema.default("#ffffff"),
+  text_color: hexColorSchema.default("#0f172a"),
+  muted_text_color: hexColorSchema.default("#475569"),
+  background_mode: z
+    .enum(["solid", "gradient", "pcb_grid", "image"])
+    .default("pcb_grid"),
+  gradient_from: hexColorSchema.default("#f0fdfa"),
+  gradient_to: hexColorSchema.default("#f8fafc"),
+  gradient_angle: z.coerce.number().int().min(0).max(360).default(135),
+  background_file_id: optionalUuidSchema,
+  background_opacity: z.coerce.number().int().min(0).max(100).default(25),
+  background_blur: z.coerce.number().int().min(0).max(24).default(4),
+  enable_3d: z.boolean().default(true),
+  animation_intensity: z
+    .enum(["minimal", "subtle", "balanced"])
+    .default("balanced"),
+});
+
 export const certificateSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(160),
   issuer: z.string().trim().min(1, "Issuer is required").max(160),
@@ -101,16 +146,45 @@ export const certificateSchema = z.object({
   credential_id: z.string().trim().max(120).default(""),
   credential_url: optionalUrlSchema.default(""),
   description: z.string().trim().max(1200).default(""),
+  institution_level: institutionLevelSchema,
+  award_tier: awardTierSchema,
+  category: z.string().trim().max(60).default("General"),
+  tags: z
+    .array(z.string().trim().min(1).max(40))
+    .max(12)
+    .default([]),
+  ocr_raw_text: z.string().max(15000).default(""),
+  ocr_confidence: z.coerce.number().min(0).max(100).nullable().optional().transform((v) => v ?? null),
+  ocr_source: z.string().trim().max(40).default("manual"),
   file_id: optionalUuidSchema,
   sort_order: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export const markSheetSubjectSchema = z.object({
+  code: z.string().trim().max(30).default(""),
+  name: z.string().trim().min(1).max(160),
+  marks_obtained: z.coerce.number().min(0).max(1000).nullable().optional().transform((v) => v ?? null),
+  max_marks: z.coerce.number().min(1).max(1000).nullable().optional().transform((v) => v ?? null),
+  grade: z.string().trim().max(12).default(""),
+  grade_point: z.coerce.number().min(0).max(10).nullable().optional().transform((v) => v ?? null),
+  status: z.string().trim().max(20).default("Pass"),
 });
 
 export const markSheetSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(160),
   semester: z.string().trim().min(1, "Semester is required").max(60),
   academic_year: z.string().trim().max(40).default(""),
+  institution_level: institutionLevelSchema,
   sgpa: z.string().trim().max(20).default(""),
+  cgpa: z.string().trim().max(20).default(""),
   percentage: z.string().trim().max(20).default(""),
+  total_marks: z.coerce.number().min(0).max(100000).nullable().optional().transform((v) => v ?? null),
+  max_total_marks: z.coerce.number().min(1).max(100000).nullable().optional().transform((v) => v ?? null),
+  subjects: z.array(markSheetSubjectSchema).max(40).default([]),
+  auto_calculated: z.boolean().default(false),
+  ocr_raw_text: z.string().max(20000).default(""),
+  ocr_confidence: z.coerce.number().min(0).max(100).nullable().optional().transform((v) => v ?? null),
+  ocr_source: z.string().trim().max(40).default("manual"),
   remarks: z.string().trim().max(600).default(""),
   file_id: optionalUuidSchema,
   sort_order: z.coerce.number().int().min(0).max(9999).default(0),

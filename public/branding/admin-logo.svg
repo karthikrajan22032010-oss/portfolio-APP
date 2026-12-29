@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0F172A"/>
+  <!-- Control-plane shield outline -->
+  <path d="M32 10L50 17.5V31.5C50 42.3 42.2 50.6 32 54C21.8 50.6 14 42.3 14 31.5V17.5L32 10Z" fill="#1E293B" stroke="#F59E0B" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Padlock shackle -->
+  <path d="M25.5 30V25.5C25.5 21.9 28.4 19 32 19C35.6 19 38.5 21.9 38.5 25.5V30" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Padlock body -->
+  <rect x="22.5" y="29.5" width="19" height="14" rx="3.5" fill="#F59E0B"/>
+  <!-- Keyhole -->
+  <circle cx="32" cy="35.3" r="2.1" fill="#0F172A"/>
+  <path d="M32 36.8V40" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Subtle corner telemetry nodes -->
+  <circle cx="19" cy="20" r="1.8" fill="#14B8A6"/>
+  <circle cx="45" cy="20" r="1.8" fill="#14B8A6"/>
+</svg>

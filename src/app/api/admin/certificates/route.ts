@@ -14,41 +14,53 @@ function toDateString(val: Date | string | null): string | null {
   return String(val).slice(0, 10);
 }
 
+function mapCertificateRow(
+  r: Record<string, unknown>,
+  fileMap: Map<string, CertificateRecord["file"] extends infer T ? Exclude<T, null | undefined> : never>,
+): CertificateRecord {
+  const fileId = (r.file_id as string | null) ?? null;
+  return {
+    id: String(r.id),
+    title: String(r.title ?? ""),
+    issuer: String(r.issuer ?? ""),
+    location: String(r.location ?? ""),
+    issue_date: toDateString(r.issue_date as Date | string | null),
+    credential_id: String(r.credential_id ?? ""),
+    credential_url: String(r.credential_url ?? ""),
+    description: String(r.description ?? ""),
+    institution_level: (r.institution_level as CertificateData["institution_level"]) ?? "college",
+    award_tier: (r.award_tier as CertificateData["award_tier"]) ?? "participation",
+    category: String(r.category ?? "General"),
+    tags: Array.isArray(r.tags) ? (r.tags as string[]) : [],
+    ocr_raw_text: String(r.ocr_raw_text ?? ""),
+    ocr_confidence:
+      r.ocr_confidence != null ? Number(r.ocr_confidence) : null,
+    ocr_source: String(r.ocr_source ?? "manual"),
+    file_id: fileId,
+    sort_order: Number(r.sort_order ?? 0),
+    is_published: Boolean(r.is_published),
+    has_unpublished_changes: Boolean(r.has_unpublished_changes),
+    published_snapshot: (r.published_snapshot as CertificateData | null) ?? null,
+    published_at: r.published_at ? (r.published_at as Date).toISOString() : null,
+    created_at: (r.created_at as Date).toISOString(),
+    updated_at: (r.updated_at as Date).toISOString(),
+    file: fileId ? fileMap.get(fileId) ?? null : null,
+  };
+}
+
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth.errorResponse) return auth.errorResponse;
 
-  const res = await query<{
-    id: string;
-    title: string;
-    issuer: string;
-    location: string;
-    issue_date: Date | null;
-    credential_id: string;
-    credential_url: string;
-    description: string;
-    file_id: string | null;
-    sort_order: number;
-    is_published: boolean;
-    has_unpublished_changes: boolean;
-    published_snapshot: CertificateData | null;
-    published_at: Date | null;
-    created_at: Date;
-    updated_at: Date;
-  }>(
+  const res = await query<Record<string, unknown>>(
     `SELECT * FROM certificates
-     ORDER BY sort_order ASC, created_at DESC`,
+     ORDER BY COALESCE(issue_date, DATE '1900-01-01') DESC, sort_order ASC, created_at DESC`,
   );
 
-  const fileMap = await getFileMetaMap(res.rows.map((r) => r.file_id));
-  const items: CertificateRecord[] = res.rows.map((r) => ({
-    ...r,
-    issue_date: toDateString(r.issue_date),
-    published_at: r.published_at?.toISOString() ?? null,
-    created_at: r.created_at.toISOString(),
-    updated_at: r.updated_at.toISOString(),
-    file: r.file_id ? fileMap.get(r.file_id) ?? null : null,
-  }));
+  const fileMap = await getFileMetaMap(
+    res.rows.map((r) => (r.file_id as string | null) ?? null),
+  );
+  const items = res.rows.map((r) => mapCertificateRow(r, fileMap));
 
   return NextResponse.json({ items });
 }
@@ -73,12 +85,13 @@ export async function POST(request: NextRequest) {
   }
 
   const d = parsed.data;
-  const res = await query(
+  const res = await query<Record<string, unknown>>(
     `INSERT INTO certificates (
        title, issuer, location, issue_date, credential_id, credential_url,
-       description, file_id, sort_order,
+       description, institution_level, award_tier, category, tags,
+       ocr_raw_text, ocr_confidence, ocr_source, file_id, sort_order,
        is_published, has_unpublished_changes, published_snapshot
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, FALSE, TRUE, NULL)
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16, FALSE, TRUE, NULL)
      RETURNING *`,
     [
       d.title,
@@ -88,6 +101,13 @@ export async function POST(request: NextRequest) {
       d.credential_id,
       d.credential_url,
       d.description,
+      d.institution_level,
+      d.award_tier,
+      d.category,
+      JSON.stringify(d.tags),
+      d.ocr_raw_text,
+      d.ocr_confidence,
+      d.ocr_source,
       d.file_id,
       d.sort_order,
     ],
@@ -98,22 +118,13 @@ export async function POST(request: NextRequest) {
     userId: auth.admin.id,
     action: "CREATE_DRAFT",
     entityType: "certificate",
-    entityId: row.id,
+    entityId: String(row.id),
     summary: `Created draft certificate "${d.title}".`,
   });
 
-  const fileMap = await getFileMetaMap([row.file_id]);
+  const fileMap = await getFileMetaMap([(row.file_id as string | null) ?? null]);
   return NextResponse.json(
-    {
-      item: {
-        ...row,
-        issue_date: toDateString(row.issue_date),
-        published_at: null,
-        created_at: row.created_at.toISOString(),
-        updated_at: row.updated_at.toISOString(),
-        file: row.file_id ? fileMap.get(row.file_id) ?? null : null,
-      },
-    },
+    { item: mapCertificateRow(row, fileMap) },
     { status: 201 },
   );
 }

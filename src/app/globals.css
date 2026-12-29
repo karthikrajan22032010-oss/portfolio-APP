@@ -1,36 +1,57 @@
 @import "tailwindcss";
 
+:root {
+  --theme-primary: #0f766e;
+  --theme-primary-soft: rgba(15, 118, 110, 0.1);
+  --theme-primary-ring: rgba(15, 118, 110, 0.28);
+  --theme-accent: #b45309;
+  --theme-accent-soft: rgba(180, 83, 9, 0.12);
+  --theme-canvas: #f8faf9;
+  --theme-surface: #ffffff;
+  --theme-surface-alt: rgba(241, 245, 249, 0.78);
+  --theme-ink: #0f172a;
+  --theme-ink-muted: #475569;
+  --theme-line: #e2e8f0;
+  --theme-grid-line: rgba(15, 118, 110, 0.065);
+  --theme-grad-from: #f0fdfa;
+  --theme-grad-to: #f8fafc;
+  --theme-grad-angle: 135deg;
+}
+
 @theme inline {
   --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-canvas: #f8faf9;
-  --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
-  --color-accent: #0f766e;
-  --color-accent-light: #ccfbf1;
-  --color-accent-dark: #115e59;
-  --color-copper: #b45309;
-  --color-line: #e2e8f0;
+  --color-canvas: var(--theme-canvas);
+  --color-surface: var(--theme-surface);
+  --color-ink: var(--theme-ink);
+  --color-ink-muted: var(--theme-ink-muted);
+  --color-accent: var(--theme-accent);
+  --color-line: var(--theme-line);
 }
 
 html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
-  background-color: var(--color-canvas);
-  color: var(--color-ink);
+  background-color: var(--theme-canvas);
+  color: var(--theme-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Subtle ECE schematic grid texture */
+/* Dynamic PCB mesh background driven by published theme token */
 .pcb-grid {
   background-image:
-    linear-gradient(to right, rgba(15, 118, 110, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 118, 110, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, var(--theme-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--theme-grid-line) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -46,6 +67,31 @@ body {
   50% {
     opacity: 0.45;
     transform: scale(0.88);
+  }
+}
+
+/* Smooth GPU-composited scroll reveal */
+.reveal-base {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-base {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .signal-dot {
+    animation: none;
   }
 }
 

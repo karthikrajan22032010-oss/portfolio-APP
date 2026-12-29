@@ -2,44 +2,59 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logAuditEvent } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { calculateMarkSheetTotals } from "@/lib/ocr-parser";
 import { getFileMetaMap } from "@/lib/portfolio";
-import type { MarkSheetData, MarkSheetRecord } from "@/lib/types";
+import type { FileMeta, MarkSheetData, MarkSheetRecord, MarkSheetSubject } from "@/lib/types";
 import { markSheetSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+function mapMarkSheetRow(
+  r: Record<string, unknown>,
+  fileMap: Map<string, FileMeta>,
+): MarkSheetRecord {
+  const fileId = (r.file_id as string | null) ?? null;
+  return {
+    id: String(r.id),
+    title: String(r.title ?? ""),
+    semester: String(r.semester ?? ""),
+    academic_year: String(r.academic_year ?? ""),
+    institution_level: (r.institution_level as MarkSheetData["institution_level"]) ?? "college",
+    sgpa: String(r.sgpa ?? ""),
+    cgpa: String(r.cgpa ?? ""),
+    percentage: String(r.percentage ?? ""),
+    total_marks: r.total_marks != null ? Number(r.total_marks) : null,
+    max_total_marks: r.max_total_marks != null ? Number(r.max_total_marks) : null,
+    subjects: Array.isArray(r.subjects) ? (r.subjects as MarkSheetSubject[]) : [],
+    auto_calculated: Boolean(r.auto_calculated),
+    ocr_raw_text: String(r.ocr_raw_text ?? ""),
+    ocr_confidence: r.ocr_confidence != null ? Number(r.ocr_confidence) : null,
+    ocr_source: String(r.ocr_source ?? "manual"),
+    remarks: String(r.remarks ?? ""),
+    file_id: fileId,
+    sort_order: Number(r.sort_order ?? 0),
+    is_published: Boolean(r.is_published),
+    has_unpublished_changes: Boolean(r.has_unpublished_changes),
+    published_snapshot: (r.published_snapshot as MarkSheetData | null) ?? null,
+    published_at: r.published_at ? (r.published_at as Date).toISOString() : null,
+    created_at: (r.created_at as Date).toISOString(),
+    updated_at: (r.updated_at as Date).toISOString(),
+    file: fileId ? fileMap.get(fileId) ?? null : null,
+  };
+}
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth.errorResponse) return auth.errorResponse;
 
-  const res = await query<{
-    id: string;
-    title: string;
-    semester: string;
-    academic_year: string;
-    sgpa: string;
-    percentage: string;
-    remarks: string;
-    file_id: string | null;
-    sort_order: number;
-    is_published: boolean;
-    has_unpublished_changes: boolean;
-    published_snapshot: MarkSheetData | null;
-    published_at: Date | null;
-    created_at: Date;
-    updated_at: Date;
-  }>("SELECT * FROM mark_sheets ORDER BY sort_order ASC, created_at DESC");
+  const res = await query<Record<string, unknown>>(
+    "SELECT * FROM mark_sheets ORDER BY sort_order ASC, created_at DESC",
+  );
 
-  const fileMap = await getFileMetaMap(res.rows.map((r) => r.file_id));
-  const items: MarkSheetRecord[] = res.rows.map((r) => ({
-    ...r,
-    published_at: r.published_at?.toISOString() ?? null,
-    created_at: r.created_at.toISOString(),
-    updated_at: r.updated_at.toISOString(),
-    file: r.file_id ? fileMap.get(r.file_id) ?? null : null,
-  }));
-
-  return NextResponse.json({ items });
+  const fileMap = await getFileMetaMap(
+    res.rows.map((r) => (r.file_id as string | null) ?? null),
+  );
+  return NextResponse.json({ items: res.rows.map((r) => mapMarkSheetRow(r, fileMap)) });
 }
 
 export async function POST(request: NextRequest) {
@@ -62,18 +77,39 @@ export async function POST(request: NextRequest) {
   }
 
   const d = parsed.data;
-  const res = await query(
+  const calc = calculateMarkSheetTotals(d.subjects);
+  const totalMarks = d.total_marks ?? calc.total_marks;
+  const maxTotalMarks = d.max_total_marks ?? calc.max_total_marks;
+  const percentage = d.percentage || calc.percentage;
+  const sgpa = d.sgpa || calc.sgpa;
+  const autoCalculated =
+    d.auto_calculated ||
+    Boolean(!d.percentage && calc.percentage) ||
+    Boolean(d.total_marks == null && calc.total_marks != null);
+
+  const res = await query<Record<string, unknown>>(
     `INSERT INTO mark_sheets (
-       title, semester, academic_year, sgpa, percentage, remarks, file_id, sort_order,
+       title, semester, academic_year, institution_level, sgpa, cgpa, percentage,
+       total_marks, max_total_marks, subjects, auto_calculated,
+       ocr_raw_text, ocr_confidence, ocr_source, remarks, file_id, sort_order,
        is_published, has_unpublished_changes, published_snapshot
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8, FALSE, TRUE, NULL)
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15,$16,$17, FALSE, TRUE, NULL)
      RETURNING *`,
     [
       d.title,
       d.semester,
       d.academic_year,
-      d.sgpa,
-      d.percentage,
+      d.institution_level,
+      sgpa,
+      d.cgpa,
+      percentage,
+      totalMarks,
+      maxTotalMarks,
+      JSON.stringify(d.subjects),
+      autoCalculated,
+      d.ocr_raw_text,
+      d.ocr_confidence,
+      d.ocr_source,
       d.remarks,
       d.file_id,
       d.sort_order,
@@ -85,21 +121,13 @@ export async function POST(request: NextRequest) {
     userId: auth.admin.id,
     action: "CREATE_DRAFT",
     entityType: "mark_sheet",
-    entityId: row.id,
+    entityId: String(row.id),
     summary: `Created draft mark sheet "${d.title}" (${d.semester}).`,
   });
 
-  const fileMap = await getFileMetaMap([row.file_id]);
+  const fileMap = await getFileMetaMap([(row.file_id as string | null) ?? null]);
   return NextResponse.json(
-    {
-      item: {
-        ...row,
-        published_at: null,
-        created_at: row.created_at.toISOString(),
-        updated_at: row.updated_at.toISOString(),
-        file: row.file_id ? fileMap.get(row.file_id) ?? null : null,
-      },
-    },
+    { item: mapMarkSheetRow(row, fileMap) },
     { status: 201 },
   );
 }

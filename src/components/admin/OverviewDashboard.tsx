@@ -11,6 +11,7 @@ import {
   FileCheck2,
   FileText,
   Mail,
+  Palette,
   ShieldAlert,
   UserCircle2,
 } from "lucide-react";
@@ -30,6 +31,11 @@ interface OverviewPayload {
     hasUnpublishedChanges: boolean;
     publishedAt: string | null;
     updatedAt: string | null;
+  };
+  settings?: {
+    isPublished: boolean;
+    hasUnpublishedChanges: boolean;
+    publishedAt: string | null;
   };
   sections: {
     certificates: SectionCount;
@@ -161,34 +167,62 @@ export function OverviewDashboard() {
         </div>
       )}
 
-      {/* Hero/About Profile card */}
-      <Link
-        href="/admin/profile"
-        className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-teal-300 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-            <UserCircle2 className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-slate-900">
-                Hero &amp; About Profile
-              </h2>
-              <StatusBadge state={profileState} />
+      {/* Hero/About + Brand/Theme Studio quick links */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Link
+          href="/admin/profile"
+          className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-teal-300"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <UserCircle2 className="h-6 w-6" />
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {data.profile.publishedAt
-                ? `Last published ${new Date(data.profile.publishedAt).toLocaleString()}`
-                : "Not published yet — public homepage shows Draft Mode screen."}
-            </p>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-slate-900">
+                  Hero &amp; About Profile
+                </h2>
+                <StatusBadge state={profileState} />
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {data.profile.publishedAt
+                  ? `Published ${new Date(data.profile.publishedAt).toLocaleString()}`
+                  : "Not published yet — click to edit & publish."}
+              </p>
+            </div>
           </div>
-        </div>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
-          Edit &amp; Publish
-          <ArrowRight className="h-3.5 w-3.5" />
-        </span>
-      </Link>
+        </Link>
+
+        <Link
+          href="/admin/appearance"
+          className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-teal-300"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <Palette className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-slate-900">
+                  Brand Logos &amp; Theme Studio
+                </h2>
+                <StatusBadge
+                  state={
+                    !data.settings?.isPublished
+                      ? "draft"
+                      : data.settings.hasUnpublishedChanges
+                        ? "draft_changes"
+                        : "published"
+                  }
+                />
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Dual logos, color tokens, backgrounds &amp; 3D hero toggle.
+              </p>
+            </div>
+          </div>
+        </Link>
+      </div>
 
       {/* Section Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

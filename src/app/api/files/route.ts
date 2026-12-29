@@ -19,6 +19,9 @@ const VALID_CATEGORIES = new Set<FileCategory>([
   "certificate",
   "marksheet",
   "resume",
+  "public_logo",
+  "admin_logo",
+  "background",
 ]);
 
 export async function POST(request: NextRequest) {

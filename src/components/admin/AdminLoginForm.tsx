@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Cpu, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -58,8 +58,13 @@ export function AdminLoginForm() {
 
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/6">
           <div className="border-b border-slate-100 bg-gradient-to-br from-teal-700 to-slate-900 p-7 text-white">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur-xs">
-              <Cpu className="h-6 w-6" />
+            <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur-xs">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/api/branding/admin-logo"
+                alt="Admin Portal Logo"
+                className="h-full w-full object-cover"
+              />
             </div>
             <h1 className="mt-4 text-xl font-bold tracking-tight">
               ECE Portfolio Admin Studio
