@@ -315,7 +315,16 @@ export function calculateMarkSheetTotals(subjects: MarkSheetSubject[]): {
     total_marks !== null && max_total_marks && max_total_marks > 0
       ? `${((total_marks / max_total_marks) * 100).toFixed(2)}%`
       : "";
-  const sgpa = gpCount > 0 ? `${(gpSum / gpCount).toFixed(2)}` : "";
+  const pctNum =
+    total_marks !== null && max_total_marks && max_total_marks > 0
+      ? (total_marks / max_total_marks) * 100
+      : null;
+  const sgpa =
+    gpCount > 0
+      ? `${(gpSum / gpCount).toFixed(2)}`
+      : pctNum !== null
+        ? `${Math.min(10, pctNum / 9.5).toFixed(2)}`
+        : "";
 
   return {
     total_marks,
@@ -599,6 +608,16 @@ export async function parseMarkSheetDocument(
     ? `${yearMatch[1]}-${yearMatch[2].length === 2 ? `20${yearMatch[2]}` : yearMatch[2]}`
     : "";
 
+  const rawPct = pctMatch ? `${pctMatch[1]}%` : calc.percentage;
+  const parsedPctNum = rawPct ? Number(rawPct.replace("%", "")) : NaN;
+  const derivedGpaFromPct =
+    Number.isFinite(parsedPctNum) && parsedPctNum > 0
+      ? Math.min(10, parsedPctNum / 9.5).toFixed(2)
+      : "";
+
+  const resolvedSgpa = sgpaMatch?.[1] || calc.sgpa || derivedGpaFromPct;
+  const resolvedCgpa = cgpaMatch?.[1] || resolvedSgpa;
+
   let draft: ParsedMarkSheetDraft = {
     title:
       titleFromFileName(fileName) ||
@@ -606,13 +625,17 @@ export async function parseMarkSheetDocument(
     semester: detectedSemester,
     academic_year,
     institution_level,
-    sgpa: sgpaMatch?.[1] || calc.sgpa,
-    cgpa: cgpaMatch?.[1] || "",
-    percentage: pctMatch ? `${pctMatch[1]}%` : calc.percentage,
+    sgpa: resolvedSgpa,
+    cgpa: resolvedCgpa,
+    percentage: rawPct,
     total_marks: totalMatch ? Number(totalMatch[1]) : calc.total_marks,
     max_total_marks: totalMatch ? Number(totalMatch[2]) : calc.max_total_marks,
     subjects,
-    auto_calculated: Boolean(!pctMatch && calc.percentage) || Boolean(!totalMatch && calc.total_marks !== null) || Boolean(!sgpaMatch && calc.sgpa),
+    auto_calculated:
+      Boolean(!pctMatch && calc.percentage) ||
+      Boolean(!totalMatch && calc.total_marks !== null) ||
+      Boolean(!sgpaMatch && resolvedSgpa) ||
+      Boolean(!cgpaMatch && resolvedCgpa),
     remarks: extracted.note || (subjects.length > 0 ? `Auto-parsed ${subjects.length} subjects.` : ""),
     ocr_raw_text: extracted.text.slice(0, 18000),
     ocr_confidence: extracted.confidence,

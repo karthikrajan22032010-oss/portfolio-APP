@@ -205,15 +205,29 @@ export function MarkSheetsManager() {
 
   const recalc = () => {
     const calc = computeTotalsClient(form.subjects);
-    setForm((prev) => ({
-      ...prev,
-      total_marks: calc.total_marks != null ? String(calc.total_marks) : prev.total_marks,
-      max_total_marks:
-        calc.max_total_marks != null ? String(calc.max_total_marks) : prev.max_total_marks,
-      percentage: calc.percentage || prev.percentage,
-      sgpa: calc.sgpa || prev.sgpa,
-      auto_calculated: true,
-    }));
+    setForm((prev) => {
+      const nextPct = calc.percentage || prev.percentage;
+      const pctNum = nextPct ? Number(nextPct.replace("%", "")) : NaN;
+      const nextSgpa =
+        calc.sgpa ||
+        (Number.isFinite(pctNum) && pctNum > 0
+          ? Math.min(10, pctNum / 9.5).toFixed(2)
+          : "") ||
+        prev.sgpa;
+      return {
+        ...prev,
+        total_marks:
+          calc.total_marks != null ? String(calc.total_marks) : prev.total_marks,
+        max_total_marks:
+          calc.max_total_marks != null
+            ? String(calc.max_total_marks)
+            : prev.max_total_marks,
+        percentage: nextPct,
+        sgpa: nextSgpa,
+        cgpa: prev.cgpa || nextSgpa,
+        auto_calculated: true,
+      };
+    });
   };
 
   const updateSubject = (idx: number, patch: Partial<MarkSheetSubject>) => {

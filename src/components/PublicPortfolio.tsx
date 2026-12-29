@@ -1046,7 +1046,7 @@ export function PublicPortfolio({
                                   CGPA
                                 </span>
                                 <span className="font-mono text-sm font-bold text-[var(--theme-ink)]">
-                                  {sheet.cgpa || "—"}
+                                  {sheet.cgpa || sheet.sgpa || "—"}
                                 </span>
                               </div>
                               {sheet.sgpa && (
