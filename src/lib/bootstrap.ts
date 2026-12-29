@@ -64,10 +64,10 @@ async function runBootstrap(): Promise<void> {
         FALSE, TRUE, NULL
       ) ON CONFLICT (id) DO NOTHING`,
       [
-        adminUsername,
+        "S. Mayandi Karthik Rajan",
         "Embedded Systems, Signal Processing & Digital Electronics",
         "Electronics and Communication Engineering",
-        "Government Polytechnic College (Update in Admin Panel)",
+        "Lakshmi Ammal Polytechnic College, Kovilpatti",
         "Diploma ECE Student",
         "2026",
         "Passionate Diploma ECE student focused on microcontrollers, PCB design, embedded C, communication systems, and practical electronics prototyping. Update this draft and click Publish to go live.",

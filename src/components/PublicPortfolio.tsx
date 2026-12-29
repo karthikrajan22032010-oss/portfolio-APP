@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -221,6 +221,22 @@ export function PublicPortfolio({
   const [certTab, setCertTab] = useState<CertViewTab>("all");
   const [activeTag, setActiveTag] = useState<string>("all");
   const [expandedSheetId, setExpandedSheetId] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        setIsScrolled(window.scrollY > 220);
+        ticking = false;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const { profile, settings, certificates, markSheets, placements, resumes } =
     portfolio;
@@ -332,6 +348,68 @@ export function PublicPortfolio({
       )}
 
       <div className="relative z-10">
+        {/* Floating Liquid Glass Sticky Identity Bar (appears smoothly on scroll) */}
+        <div
+          aria-hidden={!isScrolled}
+          className={`sticky-dock-transition fixed inset-x-0 top-3 z-40 px-3 sm:px-6 ${
+            isScrolled
+              ? "pointer-events-auto translate-y-0 opacity-100"
+              : "pointer-events-none -translate-y-6 opacity-0"
+          }`}
+        >
+          <div className="liquid-glass-strong mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl px-3.5 py-2">
+            <a href="#top" className="flex min-w-0 items-center gap-2.5">
+              {profile?.profile_file ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.profile_file.url}
+                  alt={profile.full_name}
+                  className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/50"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={settings.public_logo_url}
+                  alt="Portfolio logo"
+                  className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-white/50"
+                />
+              )}
+              <div className="min-w-0 leading-tight">
+                <p className="flex items-center gap-1.5 truncate text-xs font-bold text-[var(--theme-ink)] sm:text-sm">
+                  <span className="signal-dot h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                  <span className="truncate">
+                    {profile?.full_name || "S. Mayandi Karthik Rajan"}
+                  </span>
+                </p>
+                <p className="truncate text-[10px] text-[var(--theme-ink-muted)] sm:text-[11px]">
+                  {profile
+                    ? `${profile.status_label} · ${profile.college}`
+                    : "Diploma ECE Student · Lakshmi Ammal Polytechnic College, Kovilpatti"}
+                </p>
+              </div>
+            </a>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {resumes.length > 0 && (
+                <a
+                  href="#resumes"
+                  className="hidden rounded-lg border border-[var(--theme-line)] bg-[var(--theme-surface)]/80 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--theme-ink)] hover:border-[var(--theme-primary)] sm:inline-flex"
+                >
+                  Resumes
+                </a>
+              )}
+              <a
+                href="#contact"
+                className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:opacity-90"
+                style={{ backgroundColor: "var(--theme-primary)" }}
+              >
+                <Mail className="h-3 w-3" />
+                Contact
+              </a>
+            </div>
+          </div>
+        </div>
+
         {/* Header Navigation with Dual Public Brand Logo */}
         <header className="sticky top-0 z-30 border-b border-[var(--theme-line)] bg-[var(--theme-surface)]/88 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">

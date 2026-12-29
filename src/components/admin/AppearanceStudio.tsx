@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   EyeOff,
   Palette,
@@ -9,8 +9,10 @@ import {
   Save,
   Sparkles,
 } from "lucide-react";
+import { AutoSaveIndicator } from "@/components/admin/AutoSaveIndicator";
 import { FileUploader } from "@/components/admin/FileUploader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { useAutoSave } from "@/hooks/useAutoSave";
 import {
   DEFAULT_SITE_SETTINGS,
   THEME_PRESETS,
@@ -90,6 +92,25 @@ export function AppearanceStudio() {
     }));
   };
 
+  const autoSaveFn = useCallback(async (payload: typeof form) => {
+    const res = await fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { settings?: SiteSettingsRecord };
+    if (data.settings) setRecord(data.settings);
+    return true;
+  }, []);
+
+  const autoSave = useAutoSave({
+    data: form,
+    enabled: Boolean(record) && !busy,
+    debounceMs: 1200,
+    onSave: autoSaveFn,
+  });
+
   const saveDraft = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -109,6 +130,7 @@ export function AppearanceStudio() {
         return;
       }
       hydrate(data.settings);
+      autoSave.markClean(form);
       setNotice({
         type: "ok",
         text: "Theme & logos saved as Draft. Public site keeps previous look until you click Publish.",
@@ -136,6 +158,7 @@ export function AppearanceStudio() {
         return;
       }
       hydrate(data.settings);
+      autoSave.markClean(form);
       setNotice({
         type: "ok",
         text:
@@ -167,6 +190,10 @@ export function AppearanceStudio() {
               Brand Logos, Theme &amp; Background Studio
             </h1>
             <StatusBadge state={state} />
+            <AutoSaveIndicator
+              status={autoSave.status}
+              lastSavedAt={autoSave.lastSavedAt}
+            />
           </div>
           <p className="mt-1 text-sm text-slate-600">
             Upload dual brand logos, tune theme colors, choose full-page backgrounds, and control 3D animations. Draft changes apply publicly only on Publish.

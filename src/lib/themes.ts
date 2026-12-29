@@ -22,6 +22,21 @@ export interface ThemePreset {
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
+    id: "liquid-glass",
+    name: "Liquid Glass",
+    description: "Frosted translucent glass surfaces with specular edges & soft cyan/teal refraction.",
+    primary_color: "#0284c7",
+    accent_color: "#0f766e",
+    canvas_color: "#eef6fb",
+    surface_color: "#ffffff",
+    text_color: "#0f172a",
+    muted_text_color: "#475569",
+    background_mode: "gradient",
+    gradient_from: "#e0f2fe",
+    gradient_to: "#f0fdfa",
+    gradient_angle: 135,
+  },
+  {
     id: "oscilloscope-lab",
     name: "Oscilloscope Lab",
     description: "Clean paper canvas with deep teal traces and copper accents.",

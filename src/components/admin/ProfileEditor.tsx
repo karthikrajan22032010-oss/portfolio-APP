@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { EyeOff, Rocket, RotateCcw, Save } from "lucide-react";
+import { AutoSaveIndicator } from "@/components/admin/AutoSaveIndicator";
 import { FileUploader } from "@/components/admin/FileUploader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { useAutoSave } from "@/hooks/useAutoSave";
 import type { FileMeta, SiteProfileRecord } from "@/lib/types";
 import { getPublishState } from "@/lib/types";
 
@@ -63,6 +65,25 @@ export function ProfileEditor() {
       .catch(() => setNotice({ type: "err", text: "Unable to load profile." }));
   }, []);
 
+  const autoSaveFn = useCallback(async (payload: typeof form) => {
+    const res = await fetch("/api/admin/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { profile?: SiteProfileRecord };
+    if (data.profile) setRecord(data.profile);
+    return true;
+  }, []);
+
+  const autoSave = useAutoSave({
+    data: form,
+    enabled: Boolean(record) && !busy,
+    debounceMs: 1200,
+    onSave: autoSaveFn,
+  });
+
   const saveDraft = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -82,6 +103,7 @@ export function ProfileEditor() {
         return;
       }
       hydrate(data.profile);
+      autoSave.markClean(form);
       setNotice({
         type: "ok",
         text: "Saved as Draft. Public site stays unchanged until you click Publish.",
@@ -109,6 +131,7 @@ export function ProfileEditor() {
         return;
       }
       hydrate(data.profile);
+      autoSave.markClean(form);
       setNotice({
         type: "ok",
         text:
@@ -138,6 +161,10 @@ export function ProfileEditor() {
               Hero &amp; About Profile
             </h1>
             <StatusBadge state={state} />
+            <AutoSaveIndicator
+              status={autoSave.status}
+              lastSavedAt={autoSave.lastSavedAt}
+            />
           </div>
           <p className="mt-1 text-sm text-slate-600">
             Configure Department, College, ECE student status, profile picture, email, phone, and social links.
