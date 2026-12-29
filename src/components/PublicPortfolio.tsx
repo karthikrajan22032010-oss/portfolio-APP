@@ -1032,6 +1032,23 @@ export function PublicPortfolio({
                             </div>
 
                             <div className="flex shrink-0 flex-col gap-1.5 text-right">
+                              <div
+                                className="rounded-lg px-3 py-1.5 ring-1"
+                                style={{
+                                  backgroundColor: "var(--theme-primary-soft)",
+                                  borderColor: "var(--theme-primary-ring)",
+                                }}
+                              >
+                                <span
+                                  className="block font-mono text-[9px] font-semibold uppercase"
+                                  style={{ color: "var(--theme-primary)" }}
+                                >
+                                  CGPA
+                                </span>
+                                <span className="font-mono text-sm font-bold text-[var(--theme-ink)]">
+                                  {sheet.cgpa || "—"}
+                                </span>
+                              </div>
                               {sheet.sgpa && (
                                 <div className="rounded-lg bg-[var(--theme-surface-alt)] px-2.5 py-1 ring-1 ring-[var(--theme-line)]">
                                   <span className="block font-mono text-[9px] uppercase text-[var(--theme-ink-muted)]">
@@ -1039,16 +1056,6 @@ export function PublicPortfolio({
                                   </span>
                                   <span className="font-mono text-sm font-bold text-[var(--theme-ink)]">
                                     {sheet.sgpa}
-                                  </span>
-                                </div>
-                              )}
-                              {sheet.cgpa && (
-                                <div className="rounded-lg bg-[var(--theme-surface-alt)] px-2.5 py-1 ring-1 ring-[var(--theme-line)]">
-                                  <span className="block font-mono text-[9px] uppercase text-[var(--theme-ink-muted)]">
-                                    CGPA
-                                  </span>
-                                  <span className="font-mono text-sm font-bold text-[var(--theme-ink)]">
-                                    {sheet.cgpa}
                                   </span>
                                 </div>
                               )}
