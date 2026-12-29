@@ -491,7 +491,10 @@ export function MarkSheetsManager() {
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
               >
                 <option value="college">College</option>
-                <option value="school">School</option>
+                <option value="diploma">Diploma</option>
+                <option value="polytechnic">Polytechnic</option>
+                <option value="hsc">12th / HSC</option>
+                <option value="sslc">10th / SSLC</option>
               </select>
             </div>
             <div>

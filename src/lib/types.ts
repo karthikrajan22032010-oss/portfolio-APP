@@ -9,7 +9,14 @@ export type FileCategory =
 
 export type PublishState = "draft" | "published" | "draft_changes";
 
-export type InstitutionLevel = "school" | "college" | "external";
+export type InstitutionLevel =
+  | "school"
+  | "college"
+  | "diploma"
+  | "polytechnic"
+  | "hsc"
+  | "sslc"
+  | "external";
 
 export type AwardTier =
   | "first_prize"
@@ -307,7 +314,20 @@ export function awardTierLabel(tier: AwardTier): string {
 }
 
 export function institutionLabel(level: InstitutionLevel): string {
-  if (level === "school") return "School";
-  if (level === "college") return "College";
-  return "External / Online";
+  switch (level) {
+    case "school":
+      return "School";
+    case "college":
+      return "College";
+    case "diploma":
+      return "Diploma";
+    case "polytechnic":
+      return "Polytechnic";
+    case "hsc":
+      return "12th / HSC";
+    case "sslc":
+      return "10th / SSLC";
+    default:
+      return "External / Online";
+  }
 }

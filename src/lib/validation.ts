@@ -47,7 +47,7 @@ const optionalDateSchema = z
   });
 
 export const institutionLevelSchema = z
-  .enum(["school", "college", "external"])
+  .enum(["school", "college", "diploma", "polytechnic", "hsc", "sslc", "external"])
   .default("college");
 
 export const awardTierSchema = z
